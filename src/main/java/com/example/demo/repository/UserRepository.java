@@ -8,7 +8,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.stereotype.Repository;
 
-// ponytail: in-memory store per requirement; data lost on restart, swap for JPA when a DB is needed
 @Repository
 public class UserRepository {
 	private final Map<Long, User> users = new ConcurrentHashMap<>();

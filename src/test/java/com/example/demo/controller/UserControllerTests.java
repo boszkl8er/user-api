@@ -28,9 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// HTTP layer: routing, status codes, JSON, validation, error format. Services mocked.
 @WebMvcTest(UserController.class)
-@SuppressWarnings("PMD.AvoidDuplicateLiterals") // repeated URLs read clearer than constants in tests
+@SuppressWarnings("PMD.AvoidDuplicateLiterals")
 class UserControllerTests {
 
 	private static final User LEANNE = new User(1L, "Leanne Graham", "Bret", "Sincere@april.biz", "1-770", "hildegard.org");
@@ -55,8 +54,6 @@ class UserControllerTests {
 	@MockitoBean
 	DeleteUserService deleteUserService;
 
-	// GET /users
-
 	@Test
 	void getAllReturns200WithList() throws Exception {
 		given(getAllUsersService.execute()).willReturn(List.of(LEANNE));
@@ -66,8 +63,6 @@ class UserControllerTests {
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 				.andExpect(jsonPath("$[0].username").value("Bret"));
 	}
-
-	// GET /users/{userId}
 
 	@Test
 	void getByIdReturns200() throws Exception {
@@ -87,8 +82,6 @@ class UserControllerTests {
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.detail").value("User 99 not found"));
 	}
-
-	// POST /users
 
 	@Test
 	void createReturns201() throws Exception {
@@ -110,8 +103,6 @@ class UserControllerTests {
 
 		verifyNoInteractions(createUserService);
 	}
-
-	// PUT /users/{userId}
 
 	@Test
 	void updateReturns200() throws Exception {
@@ -138,8 +129,6 @@ class UserControllerTests {
 		mvc.perform(put("/users/{id}", 99).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
 				.andExpect(status().isNotFound());
 	}
-
-	// DELETE /users/{userId}
 
 	@Test
 	void deleteReturns204() throws Exception {

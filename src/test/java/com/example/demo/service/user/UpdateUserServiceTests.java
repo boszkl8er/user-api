@@ -28,7 +28,7 @@ class UpdateUserServiceTests {
 		assertThat(result.id()).isEqualTo(1L);
 	}
 
-	@SuppressWarnings("PMD.UnitTestContainsTooManyAsserts") // exception + "no side effect" are one behavior
+	@SuppressWarnings("PMD.UnitTestContainsTooManyAsserts")
 	@Test
 	void throws404AndSavesNothingWhenMissing() {
 		given(getUserById.execute(99L)).willThrow(new ResponseStatusException(HttpStatus.NOT_FOUND));

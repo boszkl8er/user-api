@@ -24,7 +24,7 @@ class DeleteUserServiceTests {
 		verify(repository).deleteById(1L);
 	}
 
-	@SuppressWarnings("PMD.UnitTestContainsTooManyAsserts") // exception + "no side effect" are one behavior
+	@SuppressWarnings("PMD.UnitTestContainsTooManyAsserts")
 	@Test
 	void throws404AndDeletesNothingWhenMissing() {
 		given(getUserById.execute(99L)).willThrow(new ResponseStatusException(HttpStatus.NOT_FOUND));
