@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN" "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<module name="Checker">
+	<property name="charset" value="UTF-8"/>
+
+	<!-- Per-file excludes live in suppressions.xml -->
+	<module name="SuppressionFilter">
+		<property name="file" value="${config_loc}/suppressions.xml"/>
+	</module>
+	<!-- Allows @SuppressWarnings("checkstyle:RuleName") in code -->
+	<module name="SuppressWarningsFilter"/>
+
+	<!-- Tabs for indentation (AGENTS.md style) -->
+	<module name="RegexpSingleline">
+		<property name="format" value="^\t* +[^* ]"/>
+		<property name="message" value="Indent with tabs, not spaces"/>
+	</module>
+	<module name="NewlineAtEndOfFile"/>
+
+	<!-- Imports form one block: no blank lines between import lines -->
+	<module name="RegexpMultiline">
+		<property name="id" value="noBlankLineBetweenImports"/>
+		<property name="format" value="^import [^\n]*;\n(\s*\n)+import "/>
+		<property name="message" value="No blank lines between imports"/>
+	</module>
+
+	<!-- Methods/constructors with 2+ parameters: one parameter per line.
+	     ponytail: line regex, matches a declaration line ending in "{" that has "Type name," inside.
+	     Misses multi-line edge cases; write a custom Check class if it gets false hits. -->
+	<module name="RegexpSingleline">
+		<property name="id" value="oneParameterPerLine"/>
+		<property name="format" value="\(.*\w[\w.&lt;&gt;\[\]?]*\s+\w+\s*,.*\)\s*(throws\s+[\w.,\s]+)?\{\s*$"/>
+		<property name="message" value="Put each parameter on its own line when there are 2 or more"/>
+	</module>
+
+	<!-- Multi-line parameter list: each parameter exactly 1 tab deeper than the declaration.
+	     Matches a declaration line ending in "(" (e.g. "public Foo update("), then flags the first
+	     parameter line indented 2+ tabs deeper, or not deeper at all. -->
+	<module name="RegexpMultiline">
+		<property name="id" value="parameterIndentOneTab"/>
+		<property name="format" value="^(\t*)(?!return\s|throw\s)\w[\w&lt;&gt;\[\],.? ]*\s\w+\(\n(?:\1\t[^\t\n][^\n]*\n)*(?:\1\t\t|\1[^\t)\n]|(?!\1))"/>
+		<property name="message" value="Indent each parameter exactly 1 tab deeper than the declaration"/>
+	</module>
+
+	<module name="TreeWalker">
+		<module name="SuppressWarningsHolder"/>
+
+		<!-- Imports -->
+		<module name="UnusedImports"/>
+		<module name="RedundantImport"/>
+		<module name="IllegalImport">
+			<property name="illegalPkgs" value="lombok"/>
+		</module>
+
+		<!-- Constructor injection only (AGENTS.md style) -->
+		<module name="MatchXpath">
+			<property name="id" value="noFieldInjection"/>
+			<property name="query" value="//VARIABLE_DEF[./MODIFIERS/ANNOTATION/IDENT[@text='Autowired']]"/>
+			<message key="matchxpath.match" value="Use constructor injection, not @Autowired fields"/>
+		</module>
+
+		<!-- Naming -->
+		<module name="PackageName"/>
+		<module name="TypeName"/>
+		<module name="MethodName"/>
+		<module name="MemberName"/>
+		<module name="ParameterName"/>
+		<module name="LocalVariableName"/>
+		<module name="ConstantName"/>
+
+		<!-- Common mistakes -->
+		<module name="EmptyBlock"/>
+		<module name="NeedBraces"/>
+		<module name="EqualsHashCode"/>
+		<module name="OneStatementPerLine"/>
+		<module name="ModifierOrder"/>
+		<module name="UpperEll"/>
+	</module>
+</module>

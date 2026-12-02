@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN" "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<!-- Exclude rules per file/package. Example:
+	<suppress checks="NeedBraces" files="[\\/]entity[\\/]"/>
+	<suppress checks=".*" files="DemoApplication\.java"/>
+-->
+<suppressions>
+	<!-- Test classes get MockMvc etc. via @Autowired fields (standard for Spring tests) -->
+	<suppress id="noFieldInjection" files="[\\/]src[\\/]test[\\/]"/>
+</suppressions>

@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<FindBugsFilter>
+	<!-- Spring beans store injected collaborators; this is intended, not a leak -->
+	<Match>
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+	</Match>
+	<!-- Exclude a class/package. Example:
+	<Match><Package name="com.example.demo.entity"/></Match>
+	-->
+</FindBugsFilter>
