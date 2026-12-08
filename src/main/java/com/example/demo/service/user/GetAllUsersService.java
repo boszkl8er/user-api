@@ -14,6 +14,6 @@ public class GetAllUsersService {
 	}
 
 	public List<User> execute() {
-		return repository.findAll();
+		return repository.findAllByOrderByIdAsc();
 	}
 }

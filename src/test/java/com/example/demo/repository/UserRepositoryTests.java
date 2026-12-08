@@ -1,42 +1,70 @@
 package com.example.demo.repository;
 
+import com.example.demo.PostgresRepositoryTest;
 import com.example.demo.model.User;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@PostgresRepositoryTest
 class UserRepositoryTests {
 
-	private final UserRepository repository = new UserRepository();
+	private static final String BRET = "Bret";
+
+	@Autowired
+	private UserRepository repository;
 
 	@Test
-	void seededWithThreeSampleUsers() {
-		assertThat(repository.findAll()).extracting(User::username)
-				.containsExactly("Bret", "Antonette", "Samantha");
+	void saveWithoutIdAssignsGeneratedId() {
+		User saved = repository.save(user(BRET));
+
+		assertThat(saved.id()).isNotNull();
 	}
 
 	@Test
-	void saveWithoutIdAssignsNextId() {
-		User saved = repository.save(new User(null, "Kurtis", "Elwyn", "k@billy.biz", null, null));
+	void findAllByOrderByIdAscReturnsUsersSortedById() {
+		repository.save(user(BRET));
+		repository.save(user("Antonette"));
 
-		assertThat(saved.id()).isEqualTo(4L);
+		assertThat(repository.findAllByOrderByIdAsc()).extracting(User::username)
+				.containsExactly(BRET, "Antonette");
 	}
 
 	@Test
-	void saveWithExistingIdReplacesUser() {
-		repository.save(new User(1L, "Leanne G", "Bret", "s@april.biz", null, null));
+	void saveWithExistingIdUpdatesRow() {
+		User saved = repository.save(user(BRET));
 
-		assertThat(repository.findById(1L)).hasValueSatisfying(u -> assertThat(u.name()).isEqualTo("Leanne G"));
+		repository.save(new User(saved.id(), "Leanne G", BRET, "s@april.biz", null, null));
+
+		assertThat(repository.findById(saved.id())).hasValueSatisfying(u -> assertThat(u.name()).isEqualTo("Leanne G"));
 	}
 
 	@Test
-	void deleteRemovesUser() {
-		repository.deleteById(2L);
+	void deleteByIdRemovesRow() {
+		User saved = repository.save(user(BRET));
 
-		assertThat(repository.findById(2L)).isEmpty();
+		repository.deleteById(saved.id());
+
+		assertThat(repository.findById(saved.id())).isEmpty();
 	}
 
 	@Test
 	void findByIdMissingReturnsEmpty() {
-		assertThat(repository.findById(99L)).isEmpty();
+		assertThat(repository.findById(Long.MAX_VALUE)).isEmpty();
+	}
+
+	@Test
+	void rejectsNullName() {
+		User noName = new User(null, null, BRET, "s@april.biz", null, null);
+
+		assertThatThrownBy(() -> repository.save(noName))
+				.isInstanceOf(DataAccessException.class)
+				.hasStackTraceContaining("null value in column \"name\"");
+	}
+
+	private static User user(String username) {
+		return new User(null, "Leanne Graham", username, username + "@april.biz", null, null);
 	}
 }
