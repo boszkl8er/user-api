@@ -16,7 +16,7 @@ class GetAllUsersServiceTests {
 	@Test
 	void returnsAllUsersFromRepository() {
 		List<User> users = List.of(new User(1L, "Leanne Graham", "Bret", "Sincere@april.biz", null, null));
-		given(repository.findAll()).willReturn(users);
+		given(repository.findAllByOrderByIdAsc()).willReturn(users);
 
 		assertThat(service.execute()).isEqualTo(users);
 	}
