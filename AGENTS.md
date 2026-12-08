@@ -5,7 +5,7 @@ CRUD REST API for users (fields from jsonplaceholder.typicode.com/users). Spring
 ## Commands
 ```bash
 ./gradlew bootRun     # run app on :8080; needs Docker running, auto-starts Postgres from compose.yaml
-./gradlew test        # unit + MockMvc tests, no Docker/DB needed
+./gradlew test        # unit + Testcontainers tests; Postgres-backed tests are skipped (not failed) when Docker is off
 ./gradlew build       # compile + test + lint + jar
 ./gradlew check -x test   # lint only: Checkstyle + PMD + SpotBugs (reports in build/reports/)
 docker build -t user-api . && docker run -p 8080:8080 -e DB_URL=jdbc:postgresql://host.docker.internal:5432/users user-api
@@ -38,12 +38,20 @@ src/main/resources/
     ├── db.changelog-master.yaml   # explicit include per change file, in order
     └── changes/NNN-<what>.yaml    # one changeset per file
 src/test/java/com/example/demo/        # mirrors main packages
+├── PostgresTestcontainersConfiguration.java  # postgres:17 @Bean @ServiceConnection, shared by both annotations
+├── PostgresRepositoryTest.java    # @DataJdbcTest + real Postgres; skipped without Docker
+├── PostgresIntegrationTest.java   # @SpringBootTest + MockMvc + real Postgres; skipped without Docker
+├── ApiIntegrationTest.java        # abstract base for API tests: mvc, jdbc, postJson/putJson, countRows;
+│                                  #   truncates every app table (RESTART IDENTITY CASCADE) before each test
 ├── controller/
-│   └── UserControllerTests.java   # @WebMvcTest, services mocked; all endpoints: status, JSON, validation, 404
+│   └── UserControllerTests.java   # extends ApiIntegrationTest: HTTP -> DB, asserts response + row via JdbcClient;
+│                                  #   @Nested per endpoint (Post, GetAll, GetById, Put, Delete)
+├── repository/
+│   └── UserRepositoryTests.java   # @PostgresRepositoryTest; runs Liquibase changelog, rolls back per test
 └── service/user/
     └── <Action>UserServiceTests.java  # plain JUnit + Mockito, repository mocked, no Spring
 ```
-Test rule: new main class `x/Foo.java` -> test `x/FooTests.java` in same package (repository interfaces with no custom logic need no test). PMD allows 1 assert per test (`verify` counts); suppress `PMD.UnitTestContainsTooManyAsserts` with a reason when one behavior needs two.
+Test rule: new main class `x/Foo.java` -> test `x/FooTests.java` in same package. New repository -> `@PostgresRepositoryTest`; new controller -> `extends ApiIntegrationTest` with `@Nested` class per endpoint; entity-specific insert/find helpers stay in the test class. PMD allows 1 assert per test (`verify` counts); suppress `PMD.UnitTestContainsTooManyAsserts` with a reason when one behavior needs two.
 
 Flow: `UserController` -> `<Action>UserService` -> `UserRepository` -> Postgres `users` table.
 
@@ -77,4 +85,6 @@ Body: `{"name":"Leanne Graham","username":"Bret","email":"Sincere@april.biz","ph
 - Web starter is `spring-boot-starter-webmvc`; test slice is `spring-boot-starter-webmvc-test`.
 - `AutoConfigureMockMvc` / `WebMvcTest` package: `org.springframework.boot.webmvc.test.autoconfigure`.
 - DB starters: `spring-boot-starter-data-jdbc`, `spring-boot-starter-liquibase`, `spring-boot-docker-compose` (developmentOnly).
+- Test slices: `@DataJdbcTest` in `org.springframework.boot.data.jdbc.test.autoconfigure`, `@AutoConfigureTestDatabase` in `org.springframework.boot.jdbc.test.autoconfigure`. Liquibase runs inside `@DataJdbcTest`.
+- Testcontainers 2.x: `org.testcontainers.postgresql.PostgreSQLContainer` (non-generic), artifacts `testcontainers-postgresql`, `testcontainers-junit-jupiter`.
 - Mock beans: `org.springframework.test.context.bean.override.mockito.MockitoBean`.

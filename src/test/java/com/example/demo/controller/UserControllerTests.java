@@ -1,27 +1,19 @@
 package com.example.demo.controller;
 
-import com.example.demo.PostgresIntegrationTest;
+import com.example.demo.ApiIntegrationTest;
 import com.example.demo.model.User;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@PostgresIntegrationTest
-@SuppressWarnings("PMD.AvoidDuplicateLiterals")
-class UserControllerTests {
+class UserControllerTests extends ApiIntegrationTest {
 
 	private static final User LEANNE = new User(null, "Leanne Graham", "Bret", "Sincere@april.biz", "1-770", "hildegard.org");
 	private static final User ERVIN = new User(null, "Ervin Howell", "Antonette", "Shanna@melissa.tv", null, null);
@@ -31,23 +23,12 @@ class UserControllerTests {
 	private static final String INVALID_BODY = """
 			{"name":"","email":"not-an-email"}""";
 
-	@Autowired
-	MockMvc mvc;
-
-	@Autowired
-	JdbcClient jdbc;
-
-	@BeforeEach
-	void emptyTable() {
-		jdbc.sql("TRUNCATE users RESTART IDENTITY").update();
-	}
-
 	@Nested
 	class Post {
 
 		@Test
 		void returns201AndStoresRowIgnoringClientId() throws Exception {
-			mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+			postJson("/users", VALID_BODY)
 					.andExpect(status().isCreated())
 					.andExpect(jsonPath("$.id").value(1))
 					.andExpect(jsonPath("$.name").value("Kurtis Weissnat"))
@@ -58,14 +39,14 @@ class UserControllerTests {
 
 		@Test
 		void invalidReturns400WithFieldErrorsAndStoresNothing() throws Exception {
-			mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON).content(INVALID_BODY))
+			postJson("/users", INVALID_BODY)
 					.andExpect(status().isBadRequest())
 					.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 					.andExpect(jsonPath("$.errors.name").value("must not be blank"))
 					.andExpect(jsonPath("$.errors.username").value("must not be blank"))
 					.andExpect(jsonPath("$.errors.email").value("must be a well-formed email address"));
 
-			assertThat(count()).isZero();
+			assertThat(countRows("users")).isZero();
 		}
 	}
 
@@ -122,7 +103,7 @@ class UserControllerTests {
 		void returns200AndUpdatesRow() throws Exception {
 			long id = insert(LEANNE);
 
-			mvc.perform(put("/users/{id}", id).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+			putJson("/users/{id}", VALID_BODY, id)
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.id").value(id))
 					.andExpect(jsonPath("$.name").value("Kurtis Weissnat"));
@@ -134,7 +115,7 @@ class UserControllerTests {
 		void invalidReturns400AndLeavesRowUnchanged() throws Exception {
 			long id = insert(LEANNE);
 
-			mvc.perform(put("/users/{id}", id).contentType(MediaType.APPLICATION_JSON).content(INVALID_BODY))
+			putJson("/users/{id}", INVALID_BODY, id)
 					.andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.errors.name").exists());
 
@@ -143,10 +124,10 @@ class UserControllerTests {
 
 		@Test
 		void missingReturns404AndCreatesNothing() throws Exception {
-			mvc.perform(put("/users/{id}", 99).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+			putJson("/users/{id}", VALID_BODY, 99)
 					.andExpect(status().isNotFound());
 
-			assertThat(count()).isZero();
+			assertThat(countRows("users")).isZero();
 		}
 	}
 
@@ -160,7 +141,7 @@ class UserControllerTests {
 			mvc.perform(delete("/users/{id}", id))
 					.andExpect(status().isNoContent());
 
-			assertThat(count()).isZero();
+			assertThat(countRows("users")).isZero();
 		}
 
 		@Test
@@ -179,9 +160,5 @@ class UserControllerTests {
 
 	private Optional<User> findById(long id) {
 		return jdbc.sql("SELECT * FROM users WHERE id = ?").param(id).query(User.class).optional();
-	}
-
-	private long count() {
-		return jdbc.sql("SELECT count(*) FROM users").query(Long.class).single();
 	}
 }

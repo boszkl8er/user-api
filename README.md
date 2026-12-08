@@ -4,7 +4,7 @@ Spring Boot 4 / Java 21 REST API managing users in Postgres (Spring Data JDBC, L
 
 ```bash
 ./gradlew bootRun                     # http://localhost:8080 (Docker must be running; starts Postgres from compose.yaml)
-./gradlew build                       # tests + lint + jar (no DB needed)
+./gradlew build                       # tests + lint + jar; DB tests use Testcontainers (skipped if Docker is off)
 
 docker compose up -d                  # Postgres only, if running the image yourself
 docker build -t user-api .
