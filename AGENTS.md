@@ -1,14 +1,14 @@
 # User API
 
-CRUD REST API for users (fields from jsonplaceholder.typicode.com/users). Spring Boot 4.1.2, Java 21, in-memory store (no DB), Gradle (Groovy DSL).
+CRUD REST API for users (fields from jsonplaceholder.typicode.com/users). Spring Boot 4.1.2, Java 21, Postgres via Spring Data JDBC, schema managed by Liquibase (YAML), Gradle (Groovy DSL).
 
 ## Commands
 ```bash
-./gradlew bootRun     # run app on :8080
-./gradlew test        # MockMvc tests, no Docker needed
+./gradlew bootRun     # run app on :8080; needs Docker running, auto-starts Postgres from compose.yaml
+./gradlew test        # unit + MockMvc tests, no Docker/DB needed
 ./gradlew build       # compile + test + lint + jar
 ./gradlew check -x test   # lint only: Checkstyle + PMD + SpotBugs (reports in build/reports/)
-docker build -t user-api . && docker run -p 8080:8080 user-api
+docker build -t user-api . && docker run -p 8080:8080 -e DB_URL=jdbc:postgresql://host.docker.internal:5432/users user-api
 ```
 CI: `.github/workflows/ci.yml` (build + test + lint, docker build, push to GHCR on `main`).
 
@@ -29,20 +29,23 @@ src/main/java/com/example/demo/
 │       ├── UpdateUserService.java
 │       └── DeleteUserService.java
 ├── repository/
-│   └── UserRepository.java        # ConcurrentHashMap store + AtomicLong ids, seeded with 3 users
+│   └── UserRepository.java        # Spring Data JDBC ListCrudRepository<User, Long>
 └── model/
-    └── User.java                  # record + bean validation
+    └── User.java                  # record + bean validation, @Table("users") + @Id
+src/main/resources/
+├── application.yaml               # datasource from DB_URL / DB_USER / DB_PASSWORD
+└── db/changelog/
+    ├── db.changelog-master.yaml   # explicit include per change file, in order
+    └── changes/NNN-<what>.yaml    # one changeset per file
 src/test/java/com/example/demo/        # mirrors main packages
 ├── controller/
 │   └── UserControllerTests.java   # @WebMvcTest, services mocked; all endpoints: status, JSON, validation, 404
-├── service/user/
-│   └── <Action>UserServiceTests.java  # plain JUnit + Mockito, repository mocked, no Spring
-└── repository/
-    └── UserRepositoryTests.java   # plain JUnit, real in-memory store
+└── service/user/
+    └── <Action>UserServiceTests.java  # plain JUnit + Mockito, repository mocked, no Spring
 ```
-Test rule: new main class `x/Foo.java` -> test `x/FooTests.java` in same package. PMD allows 1 assert per test (`verify` counts); suppress `PMD.UnitTestContainsTooManyAsserts` with a reason when one behavior needs two.
+Test rule: new main class `x/Foo.java` -> test `x/FooTests.java` in same package (repository interfaces with no custom logic need no test). PMD allows 1 assert per test (`verify` counts); suppress `PMD.UnitTestContainsTooManyAsserts` with a reason when one behavior needs two.
 
-Flow: `UserController` -> `<Action>UserService` -> `UserRepository` -> in-memory map.
+Flow: `UserController` -> `<Action>UserService` -> `UserRepository` -> Postgres `users` table.
 
 ## API
 | Method | Path | Success | Errors |
@@ -57,13 +60,21 @@ Body: `{"name":"Leanne Graham","username":"Bret","email":"Sincere@april.biz","ph
 `name`, `username`, `email` required (not blank); `email` must be valid format. Errors are RFC 9457 ProblemDetail JSON.
 
 ## Rules
-- Data lives in memory only; restart resets to the 3 seeded users.
+- Data lives in Postgres; no seed data, create users through the API.
 - The `User` record is used directly as request/response body; no DTOs. Add DTOs only when the API shape needs to differ from the model.
 - New features add classes to the existing layer packages (e.g. `model/Order.java`, `repository/OrderRepository.java`, `service/order/CreateOrderService.java`, `controller/OrderController.java`).
 - Style: tabs, constructor injection, no Lombok. Methods/records with 2+ params: one per line, 1 tab deeper. Enforced by Checkstyle (`config/checkstyle/`), with PMD (`config/pmd/`) and SpotBugs (`config/spotbugs/`) on top; any violation fails the build.
 - Lint excludes: per file/package in `config/checkstyle/suppressions.xml`, `<exclude-pattern>` in `config/pmd/ruleset.xml`, `<Match>` in `config/spotbugs/exclude.xml`; one-off in code via `@SuppressWarnings("PMD.RuleName")` / `@SuppressWarnings("checkstyle:RuleName")`.
 
+## DB
+- Local: `compose.yaml` runs `postgres:17` (db `users`, user/password `user_api`, port 5432); `spring-boot-docker-compose` starts it on `bootRun`.
+- Other envs: set `DB_URL`, `DB_USER`, `DB_PASSWORD`. Defaults in `application.yaml` are local-dev only.
+- Schema changes: new file `db/changelog/changes/NNN-<what>.yaml` + `include` line in master. Changeset `id` = file name, `author` = git user.
+- Never edit an applied changeset (checksum fails startup); add a new one.
+- New table: record with `@Table("<plural>")` + `@Id`, `<Name>Repository extends ListCrudRepository`. Avoid reserved table names (`user`, `order`).
+
 ## Boot 4 notes
 - Web starter is `spring-boot-starter-webmvc`; test slice is `spring-boot-starter-webmvc-test`.
 - `AutoConfigureMockMvc` / `WebMvcTest` package: `org.springframework.boot.webmvc.test.autoconfigure`.
+- DB starters: `spring-boot-starter-data-jdbc`, `spring-boot-starter-liquibase`, `spring-boot-docker-compose` (developmentOnly).
 - Mock beans: `org.springframework.test.context.bean.override.mockito.MockitoBean`.

@@ -1,12 +1,23 @@
 # User API
 
-Spring Boot 4 / Java 21 REST API managing users in memory.
+Spring Boot 4 / Java 21 REST API managing users in Postgres (Spring Data JDBC, Liquibase migrations).
 
 ```bash
-./gradlew bootRun                     # http://localhost:8080
-./gradlew build                       # tests + lint + jar
-docker build -t user-api . && docker run -p 8080:8080 user-api
+./gradlew bootRun                     # http://localhost:8080 (Docker must be running; starts Postgres from compose.yaml)
+./gradlew build                       # tests + lint + jar (no DB needed)
+
+docker compose up -d                  # Postgres only, if running the image yourself
+docker build -t user-api .
+docker run -p 8080:8080 -e DB_URL=jdbc:postgresql://host.docker.internal:5432/users user-api
 ```
+
+| Env var | Default (local dev) |
+|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/users` |
+| `DB_USER` | `user_api` |
+| `DB_PASSWORD` | `user_api` |
+
+Schema lives in `src/main/resources/db/changelog/` and is applied on startup. The table starts empty; create users with POST.
 
 ```bash
 curl localhost:8080/users
